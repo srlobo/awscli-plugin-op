@@ -86,14 +86,18 @@ class OpenConsole(BasicCommand):
 
         frozen_credentials = credentials.get_frozen_credentials()
 
-        from pprint import pprint
+        region = self._session.get_config_variable("region")
+        if region:
+            destination = "https://{}.console.aws.amazon.com/".format(region)
+        else:
+            destination = "https://console.aws.amazon.com/"
+
         url_credentials = dict(sessionId=frozen_credentials.access_key,
                                sessionKey=frozen_credentials.secret_key,
                                sessionToken=frozen_credentials.token)
 
         request_parameters = "?Action=getSigninToken"
         request_parameters += "&DurationSeconds=43200"
-        request_parameters += "&RoleSessionName=perola"
         request_parameters += "&Session=" + parse.quote_plus(json.dumps(url_credentials))
         request_url = "https://signin.aws.amazon.com/federation" + request_parameters
         with request.urlopen(request_url) as response:
@@ -102,7 +106,7 @@ class OpenConsole(BasicCommand):
             signin_token = json.loads(response.read())
 
         request_parameters = "?Action=login"
-        request_parameters += "&Destination=" + parse.quote_plus("https://console.aws.amazon.com/")
+        request_parameters += "&Destination=" + parse.quote_plus(destination)
         request_parameters += "&SigninToken=" + signin_token["SigninToken"]
         request_parameters += "&Issuer=" + parse.quote_plus("https://example.com")
         request_url = "https://signin.aws.amazon.com/federation" + request_parameters
